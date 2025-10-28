@@ -1,0 +1,36 @@
+{
+  "name": "micro-frontends-poc",
+  "version": "1.0.0",
+  "description": "Single-SPA Micro-Frontend POC",
+  "scripts": {
+    "install:all": "npm run install:root && npm run install:dashboard && npm run install:products && npm run install:settings && npm run install:utils",
+    "install:root": "cd root-config && npm install",
+    "install:dashboard": "cd app-dashboard && npm install",
+    "install:products": "cd app-products && npm install",
+    "install:settings": "cd app-settings && npm install",
+    "install:utils": "cd shared-utils && npm install",
+    "start": "concurrently \"npm run start:root\" \"npm run start:dashboard\" \"npm run start:products\" \"npm run start:settings\" \"npm run start:utils\" --names \"ROOT,DASH,PROD,SETT,UTIL\" --prefix-colors \"bgBlue.bold,bgGreen.bold,bgMagenta.bold,bgYellow.bold,bgCyan.bold\"",
+    "start:root": "cd root-config && npm start",
+    "start:dashboard": "cd app-dashboard && npm start",
+    "start:products": "cd app-products && npm start",
+    "start:settings": "cd app-settings && npm start",
+    "start:utils": "cd shared-utils && npm start",
+    "build:all": "npm run build:root && npm run build:dashboard && npm run build:products && npm run build:settings && npm run build:utils",
+    "build:root": "cd root-config && npm run build",
+    "build:dashboard": "cd app-dashboard && npm run build",
+    "build:products": "cd app-products && npm run build",
+    "build:settings": "cd app-settings && npm run build",
+    "build:utils": "cd shared-utils && npm run build",
+    "clean": "rm -rf root-config/node_modules app-dashboard/node_modules app-products/node_modules app-settings/node_modules shared-utils/node_modules root-config/dist app-dashboard/dist app-products/dist app-settings/dist shared-utils/dist"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "keywords": [
+    "micro-frontend",
+    "single-spa",
+    "systemjs",
+    "react",
+    "webpack"
+  ]
+}

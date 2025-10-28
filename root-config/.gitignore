@@ -1,0 +1,14 @@
+# Root Config - Build outputs
+dist/
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+
+# Environment
+.env.local
+
+# Cache
+.cache/

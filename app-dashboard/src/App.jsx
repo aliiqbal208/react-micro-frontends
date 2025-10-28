@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import './styles.css';
 
 function App() {
-  const [user, setUser] = useState(null);
-  const [theme, setTheme] = useState('light');
+  // Use Redux selectors instead of local state
+  const user = useSelector((state) => state.user.currentUser);
+  const isAuthenticated = useSelector((state) => state.user.isAuthenticated);
+  const theme = useSelector((state) => state.theme.mode);
+  
   const [stats, setStats] = useState({
     totalProducts: 127,
     activeOrders: 15,
@@ -11,35 +15,7 @@ function App() {
     customers: 892
   });
 
-  useEffect(() => {
-    // Get current user from auth service
-    if (window.authService) {
-      setUser(window.authService.getCurrentUser());
-      
-      // Listen for auth changes
-      const unsubscribe = window.authService.onAuthChange((newUser) => {
-        setUser(newUser);
-      });
-
-      return unsubscribe;
-    }
-  }, []);
-
-  useEffect(() => {
-    // Get current theme
-    const currentTheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
-    setTheme(currentTheme);
-
-    // Listen for theme changes
-    const handleThemeChange = (event) => {
-      setTheme(event.detail.theme);
-    };
-
-    window.addEventListener('theme-changed', handleThemeChange);
-    return () => window.removeEventListener('theme-changed', handleThemeChange);
-  }, []);
-
-  if (!user) {
+  if (!isAuthenticated || !user) {
     return (
       <div className={`dashboard-container ${theme}`}>
         <div className="welcome-message">

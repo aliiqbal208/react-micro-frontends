@@ -1,9 +1,23 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import './styles.css';
 
 function App() {
-  const [theme, setTheme] = useState('light');
-  const [user, setUser] = useState(null);
+  // Use Redux selectors instead of local state
+  const user = useSelector((state) => state.user.currentUser);
+  const isAuthenticated = useSelector((state) => state.user.isAuthenticated);
+  const theme = useSelector((state) => state.theme.mode);
+  const dispatch = useDispatch();
+  
+  // Import toggleTheme action
+  const [toggleThemeAction, setToggleThemeAction] = useState(null);
+  
+  useEffect(() => {
+    System.import('@micro-frontends/shared-utils').then((sharedUtils) => {
+      setToggleThemeAction(() => sharedUtils.toggleTheme);
+    });
+  }, []);
+  
   const [settings, setSettings] = useState({
     notifications: {
       email: true,
@@ -22,34 +36,6 @@ function App() {
     }
   });
   const [saveMessage, setSaveMessage] = useState('');
-
-  useEffect(() => {
-    // Get current user from auth service
-    if (window.authService) {
-      setUser(window.authService.getCurrentUser());
-      
-      // Listen for auth changes
-      const unsubscribe = window.authService.onAuthChange((newUser) => {
-        setUser(newUser);
-      });
-
-      return unsubscribe;
-    }
-  }, []);
-
-  useEffect(() => {
-    // Get current theme
-    const currentTheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
-    setTheme(currentTheme);
-
-    // Listen for theme changes
-    const handleThemeChange = (event) => {
-      setTheme(event.detail.theme);
-    };
-
-    window.addEventListener('theme-changed', handleThemeChange);
-    return () => window.removeEventListener('theme-changed', handleThemeChange);
-  }, []);
 
   useEffect(() => {
     // Load saved settings from localStorage
@@ -109,7 +95,7 @@ function App() {
     setTimeout(() => setSaveMessage(''), 3000);
   };
 
-  if (!user) {
+  if (!isAuthenticated || !user) {
     return (
       <div className={`settings-container ${theme}`}>
         <div className="welcome-message">
@@ -325,13 +311,9 @@ function App() {
             <button 
               className="theme-btn"
               onClick={() => {
-                const newTheme = theme === 'dark' ? 'light' : 'dark';
-                document.body.classList.remove('light-theme', 'dark-theme');
-                document.body.classList.add(`${newTheme}-theme`);
-                localStorage.setItem('theme', newTheme);
-                window.dispatchEvent(new CustomEvent('theme-changed', { 
-                  detail: { theme: newTheme } 
-                }));
+                if (toggleThemeAction) {
+                  dispatch(toggleThemeAction());
+                }
               }}
             >
               {theme === 'dark' ? '☀️ Switch to Light' : '🌙 Switch to Dark'}

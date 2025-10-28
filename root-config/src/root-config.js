@@ -2,6 +2,34 @@ import { registerApplication, start, addErrorHandler } from 'single-spa';
 import { constructApplications, constructRoutes, constructLayoutEngine } from 'single-spa-layout';
 import { authService } from './auth.js';
 
+// Import Redux store and actions - will be loaded via SystemJS
+let store, toggleThemeAction, setThemeAction, loginSuccessAction, logoutAction;
+
+// Load Redux dependencies
+System.import('@micro-frontends/shared-utils').then((sharedUtils) => {
+  store = sharedUtils.store;
+  toggleThemeAction = sharedUtils.toggleTheme;
+  setThemeAction = sharedUtils.setTheme;
+  loginSuccessAction = sharedUtils.loginSuccess;
+  logoutAction = sharedUtils.logout;
+  
+  // Make store globally available
+  window.__REDUX_STORE__ = store;
+  
+  // Subscribe to theme changes from Redux
+  store.subscribe(() => {
+    const state = store.getState();
+    const theme = state.theme.mode;
+    document.body.classList.remove('light-theme', 'dark-theme');
+    document.body.classList.add(`${theme}-theme`);
+  });
+  
+  // Initialize theme from Redux state
+  const currentTheme = store.getState().theme.mode;
+  document.body.classList.remove('light-theme', 'dark-theme');
+  document.body.classList.add(`${currentTheme}-theme`);
+});
+
 // Error handler for micro-apps
 addErrorHandler((err) => {
   console.error('Single-SPA Error:', err);
@@ -139,19 +167,13 @@ function createNavigation() {
 
 // Theme toggle functionality
 function toggleTheme() {
-  const body = document.body;
-  const currentTheme = body.classList.contains('dark-theme') ? 'dark' : 'light';
-  const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  if (!store || !toggleThemeAction) {
+    console.warn('Redux store not loaded yet');
+    return;
+  }
   
-  body.classList.remove('light-theme', 'dark-theme');
-  body.classList.add(`${newTheme}-theme`);
-  
-  localStorage.setItem('theme', newTheme);
-  
-  // Dispatch event for micro-apps to listen
-  window.dispatchEvent(new CustomEvent('theme-changed', { 
-    detail: { theme: newTheme } 
-  }));
+  // Dispatch Redux action instead of custom event
+  store.dispatch(toggleThemeAction());
 }
 
 // Load saved theme
@@ -159,6 +181,13 @@ function loadTheme() {
   const savedTheme = localStorage.getItem('theme') || 'light';
   document.body.classList.remove('light-theme', 'dark-theme');
   document.body.classList.add(`${savedTheme}-theme`);
+  
+  // When Redux store loads, sync the theme
+  System.import('@micro-frontends/shared-utils').then((sharedUtils) => {
+    if (savedTheme !== sharedUtils.store.getState().theme.mode) {
+      sharedUtils.store.dispatch(sharedUtils.setTheme(savedTheme));
+    }
+  });
 }
 
 // Login modal

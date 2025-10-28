@@ -28,4 +28,5 @@ module.exports = (env) => ({
     },
     hot: true,
   },
+  externals: ['redux', 'react-redux', '@reduxjs/toolkit'],
 });

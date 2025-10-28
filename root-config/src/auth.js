@@ -3,7 +3,27 @@ class AuthService {
   constructor() {
     this.user = null;
     this.listeners = [];
+    this.store = null;
+    this.loginSuccessAction = null;
+    this.logoutAction = null;
     this.loadUserFromStorage();
+    this.initRedux();
+  }
+
+  async initRedux() {
+    try {
+      const sharedUtils = await System.import('@micro-frontends/shared-utils');
+      this.store = sharedUtils.store;
+      this.loginSuccessAction = sharedUtils.loginSuccess;
+      this.logoutAction = sharedUtils.logout;
+      
+      // If user is already loaded, sync to Redux
+      if (this.user) {
+        this.store.dispatch(this.loginSuccessAction(this.user));
+      }
+    } catch (error) {
+      console.warn('Failed to load Redux store in auth service:', error);
+    }
   }
 
   loadUserFromStorage() {
@@ -26,6 +46,12 @@ class AuthService {
         };
         
         localStorage.setItem('currentUser', JSON.stringify(this.user));
+        
+        // Dispatch to Redux if available
+        if (this.store && this.loginSuccessAction) {
+          this.store.dispatch(this.loginSuccessAction(this.user));
+        }
+        
         this.notifyListeners();
         resolve(this.user);
       }, 500); // Simulate network delay
@@ -35,6 +61,12 @@ class AuthService {
   logout() {
     this.user = null;
     localStorage.removeItem('currentUser');
+    
+    // Dispatch to Redux if available
+    if (this.store && this.logoutAction) {
+      this.store.dispatch(this.logoutAction());
+    }
+    
     this.notifyListeners();
   }
 

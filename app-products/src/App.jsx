@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import './styles.css';
 
 const MOCK_PRODUCTS = [
@@ -77,24 +78,12 @@ const MOCK_PRODUCTS = [
 ];
 
 function App() {
-  const [theme, setTheme] = useState('light');
+  // Use Redux selector for theme
+  const theme = useSelector((state) => state.theme.mode);
+  
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-
-  useEffect(() => {
-    // Get current theme
-    const currentTheme = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
-    setTheme(currentTheme);
-
-    // Listen for theme changes
-    const handleThemeChange = (event) => {
-      setTheme(event.detail.theme);
-    };
-
-    window.addEventListener('theme-changed', handleThemeChange);
-    return () => window.removeEventListener('theme-changed', handleThemeChange);
-  }, []);
 
   const categories = ['All', ...new Set(MOCK_PRODUCTS.map(p => p.category))];
 

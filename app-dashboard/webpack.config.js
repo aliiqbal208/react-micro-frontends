@@ -35,5 +35,5 @@ module.exports = (env) => ({
     },
     hot: true,
   },
-  externals: ['react', 'react-dom', 'single-spa'],
+  externals: ['react', 'react-dom', 'single-spa', 'react-redux', 'redux', '@reduxjs/toolkit'],
 });

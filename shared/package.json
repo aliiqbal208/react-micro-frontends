@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Shared Utilities - Common state management, utilities, and dependencies",
   "scripts": {
-    "start": "webpack serve --port 4000",
-    "build": "webpack --mode production"
+    "start": "node init && webpack serve --port 4000",
+    "build": "node init && webpack --mode production"
   },
   "devDependencies": {
     "@babel/core": "^7.23.0",

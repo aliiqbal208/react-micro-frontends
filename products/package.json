@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Products Micro-Frontend - Product management and catalog interface",
   "scripts": {
-    "start": "webpack serve --port 3002",
-    "build": "webpack --mode production"
+    "start": "node init && webpack serve --port 3002",
+    "build": "node init && webpack --mode production"
   },
   "devDependencies": {
     "@babel/core": "^7.23.0",

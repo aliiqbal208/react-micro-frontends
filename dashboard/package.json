@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Dashboard Micro-Frontend - Main analytics and overview interface",
   "scripts": {
-    "start": "webpack serve --port 3001",
-    "build": "webpack --mode production"
+    "start": "node init && webpack serve --port 3001",
+    "build": "node init && webpack --mode production"
   },
   "devDependencies": {
     "@babel/core": "^7.23.0",

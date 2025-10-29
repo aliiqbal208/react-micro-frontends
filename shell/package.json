@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Micro-Frontend Shell Application - Orchestrates all micro-apps using Module Federation",
   "scripts": {
-    "start": "webpack serve --port 9000",
-    "build": "webpack --mode production",
+    "start": "node init && webpack serve --port 9000",
+    "build": "node init && webpack --mode production",
     "lint": "eslint src --ext js"
   },
   "devDependencies": {

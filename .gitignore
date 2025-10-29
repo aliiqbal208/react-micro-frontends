@@ -16,7 +16,6 @@ build/
 *.hot-update.*
 
 # IDE
-.vscode/
 .idea/
 *.swp
 *.swo
@@ -37,8 +36,6 @@ Thumbs.db
 desktop.ini
 
 # Environment
-.env
-.env.local
 .env.*.local
 .env.development.local
 .env.test.local
@@ -100,3 +97,4 @@ pids
 
 # Yarn Integrity file
 .yarn-integrity
+config.bat

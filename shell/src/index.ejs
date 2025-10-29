@@ -4,33 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Micro-Frontend POC</title>
-  <meta name="importmap-type" content="systemjs-importmap">
-  
-  <!-- Import Map for SystemJS -->
-  <script type="systemjs-importmap">
-    {
-      "imports": {
-        "single-spa": "https://cdn.jsdelivr.net/npm/single-spa@5.9.5/lib/system/single-spa.min.js",
-        "single-spa-layout": "https://cdn.jsdelivr.net/npm/single-spa-layout@2.1.0/dist/system/single-spa-layout.min.js",
-        "react": "https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js",
-        "react-dom": "https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js",
-        "react-router-dom": "https://cdn.jsdelivr.net/npm/react-router-dom@6.16.0/dist/umd/react-router-dom.production.min.js",
-        "redux": "https://cdn.jsdelivr.net/npm/redux@4.2.1/dist/redux.min.js",
-        "react-redux": "https://cdn.jsdelivr.net/npm/react-redux@8.1.3/dist/react-redux.min.js",
-        "@reduxjs/toolkit": "https://cdn.jsdelivr.net/npm/@reduxjs/toolkit@1.9.7/dist/redux-toolkit.umd.min.js",
-        "@micro-frontends/root-config": "//localhost:9000/root-config.js",
-        "@micro-frontends/dashboard": "//localhost:3001/micro-frontends-dashboard.js",
-        "@micro-frontends/products": "//localhost:3002/micro-frontends-products.js",
-        "@micro-frontends/settings": "//localhost:3003/micro-frontends-settings.js",
-        "@micro-frontends/shared-utils": "//localhost:4000/micro-frontends-shared-utils.js"
-      }
-    }
-  </script>
-  
-  <!-- SystemJS -->
-  <script src="https://cdn.jsdelivr.net/npm/systemjs@6.14.2/dist/system.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/systemjs@6.14.2/dist/extras/amd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/systemjs@6.14.2/dist/extras/named-exports.min.js"></script>
   
   <style>
     * {
@@ -96,9 +69,25 @@
       font-size: 24px;
     }
     
-    #single-spa-application\:@micro-frontends\/dashboard,
-    #single-spa-application\:@micro-frontends\/products,
-    #single-spa-application\:@micro-frontends\/settings {
+    #single-spa-application {
+      width: 100%;
+      min-height: 100vh;
+    }
+    
+    .topnav {
+      width: 100%;
+      background: #ffffff;
+      border-bottom: 1px solid #e0e0e0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .main-content {
+      width: 100%;
+      padding: 20px;
+    }
+    
+    /* Micro-frontend containers */
+    [id*="single-spa-application"] {
       width: 100%;
     }
   </style>
@@ -110,13 +99,16 @@
     <h1>Loading Micro-Frontends...</h1>
   </div>
   
+  <!-- Application Container -->
+  <div id="single-spa-application"></div>
+  
   <!-- Single-SPA Layout -->
   <template id="single-spa-layout">
     <single-spa-router>
       <nav class="topnav"></nav>
       
-      <div class="main-content">
-        <route path="/">
+      <main class="main-content">
+        <route default>
           <application name="@micro-frontends/dashboard"></application>
         </route>
         
@@ -131,13 +123,10 @@
         <route path="/settings">
           <application name="@micro-frontends/settings"></application>
         </route>
-      </div>
+      </main>
     </single-spa-router>
   </template>
   
-  <!-- Root Config Script -->
-  <script>
-    System.import('@micro-frontends/root-config');
-  </script>
+  <!-- Scripts injected automatically by HtmlWebpackPlugin at end of body -->
 </body>
 </html>

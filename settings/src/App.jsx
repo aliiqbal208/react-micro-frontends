@@ -13,8 +13,10 @@ function App() {
   const [toggleThemeAction, setToggleThemeAction] = useState(null);
   
   useEffect(() => {
-    System.import('@micro-frontends/shared-utils').then((sharedUtils) => {
-      setToggleThemeAction(() => sharedUtils.toggleTheme);
+    import('shared/slices/themeSlice.js').then((module) => {
+      setToggleThemeAction(() => module.toggleTheme);
+    }).catch(err => {
+      console.error('Failed to load theme actions:', err);
     });
   }, []);
   

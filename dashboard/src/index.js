@@ -8,24 +8,23 @@ const lifecycles = singleSpaReact({
   React,
   ReactDOM,
   rootComponent: (props) => {
-    // Get Redux store from shared-utils
-    const getStore = async () => {
-      const { store } = await System.import('@micro-frontends/shared-utils');
-      return store;
-    };
-
-    const [reduxStore, setReduxStore] = React.useState(null);
-
+    // Dynamically import store from federated shared-utils
+    const [store, setStore] = React.useState(null);
+    
     React.useEffect(() => {
-      getStore().then(setReduxStore);
+      import('shared/store').then((module) => {
+        setStore(module.default);
+      }).catch(err => {
+        console.error('Failed to load store:', err);
+      });
     }, []);
-
-    if (!reduxStore) {
+    
+    if (!store) {
       return <div>Loading...</div>;
     }
-
+    
     return (
-      <Provider store={reduxStore}>
+      <Provider store={store}>
         <App {...props} />
       </Provider>
     );

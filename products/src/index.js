@@ -8,12 +8,14 @@ const lifecycles = singleSpaReact({
   React,
   ReactDOM,
   rootComponent: (props) => {
-    // Dynamically import store from shared-utils
+    // Dynamically import store from federated shared-utils
     const [store, setStore] = React.useState(null);
     
     React.useEffect(() => {
-      System.import('@micro-frontends/shared-utils').then((sharedUtils) => {
-        setStore(sharedUtils.store);
+      import('shared/store').then((module) => {
+        setStore(module.default);
+      }).catch(err => {
+        console.error('Failed to load store:', err);
       });
     }, []);
     
@@ -30,7 +32,7 @@ const lifecycles = singleSpaReact({
   errorBoundary(err, info, props) {
     return (
       <div style={{ padding: '20px', background: '#fee', border: '1px solid #fcc' }}>
-        <h2>Settings Error</h2>
+        <h2>Products Error</h2>
         <p>{err.message}</p>
       </div>
     );

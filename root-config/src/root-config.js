@@ -1,40 +1,158 @@
-import { registerApplication, start, addErrorHandler } from 'single-spa';
-import { constructApplications, constructRoutes, constructLayoutEngine } from 'single-spa-layout';
-import { authService } from './auth.js';
+// Root config without top-level imports for Module Federation compatibility
 
-// Import Redux store and actions - will be loaded via SystemJS
-let store, toggleThemeAction, setThemeAction, loginSuccessAction, logoutAction;
-
-// Load Redux dependencies
-System.import('@micro-frontends/shared-utils').then((sharedUtils) => {
-  store = sharedUtils.store;
-  toggleThemeAction = sharedUtils.toggleTheme;
-  setThemeAction = sharedUtils.setTheme;
-  loginSuccessAction = sharedUtils.loginSuccess;
-  logoutAction = sharedUtils.logout;
-  
-  // Make store globally available
-  window.__REDUX_STORE__ = store;
-  
-  // Subscribe to theme changes from Redux
-  store.subscribe(() => {
-    const state = store.getState();
-    const theme = state.theme.mode;
+// Initialize the application
+async function initializeApp() {
+  try {
+    console.log('[App] Initializing micro-frontend application...');
+    
+    // Wait for DOM to be ready
+    if (document.readyState === 'loading') {
+      await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve));
+    }
+    
+    // Dynamic imports for all modules
+    const [singleSpaModule, singleSpaLayoutModule, authModule] = await Promise.all([
+      import('single-spa'),
+      import('single-spa-layout'),
+      import('./auth.js')
+    ]);
+    
+    console.log('[App] Core modules loaded');
+    
+    // Extract functions from modules
+    const { registerApplication, start, addErrorHandler } = singleSpaModule;
+    const { constructApplications, constructRoutes, constructLayoutEngine } = singleSpaLayoutModule;
+    const { authService } = authModule;
+    
+    // Initialize theme first
+    initializeTheme();
+    
+    // Load shared Redux utilities
+    console.log('[App] Loading shared Redux utilities...');
+    const [storeModule, themeModule, userModule] = await Promise.all([
+      import('shared/store'),
+      import('shared/slices/themeSlice.js'),
+      import('shared/slices/userSlice.js')
+    ]);
+    
+    const store = storeModule.default;
+    const { toggleTheme, setTheme } = themeModule;
+    const { loginSuccess, logout } = userModule;
+    
+    console.log('[App] Redux store loaded');
+    
+    // Make store globally available
+    window.__REDUX_STORE__ = store;
+    window.authService = authService;
+    
+    // Subscribe to theme changes from Redux
+    store.subscribe(() => {
+      const state = store.getState();
+      const theme = state.theme.mode;
+      document.body.classList.remove('light-theme', 'dark-theme');
+      document.body.classList.add(`${theme}-theme`);
+    });
+    
+    // Initialize theme from Redux state
+    const currentTheme = store.getState().theme.mode;
     document.body.classList.remove('light-theme', 'dark-theme');
-    document.body.classList.add(`${theme}-theme`);
-  });
-  
-  // Initialize theme from Redux state
-  const currentTheme = store.getState().theme.mode;
-  document.body.classList.remove('light-theme', 'dark-theme');
-  document.body.classList.add(`${currentTheme}-theme`);
-});
+    document.body.classList.add(`${currentTheme}-theme`);
+    
+    // Error handler for micro-apps
+    addErrorHandler((err) => {
+      console.error('Single-SPA Error:', err);
+      showErrorNotification(err);
+    });
+    
+    // Get the routes from the layout template
+    const layoutElement = document.querySelector('#single-spa-layout');
+    if (!layoutElement) {
+      throw new Error('Layout element #single-spa-layout not found!');
+    }
+    
+    const routes = constructRoutes(layoutElement);
+    console.log('[Single-SPA] Routes constructed:', routes);
 
-// Error handler for micro-apps
-addErrorHandler((err) => {
-  console.error('Single-SPA Error:', err);
-  
-  // Show error notification
+    // Construct applications with Module Federation
+    const applications = constructApplications({
+      routes,
+      loadApp({ name }) {
+        console.log(`[Module Federation] Loading app: ${name}`);
+        
+        const moduleMap = {
+          '@micro-frontends/dashboard': () => import('dashboard/App'),
+          '@micro-frontends/products': () => import('products/App'),
+          '@micro-frontends/settings': () => import('settings/App'),
+        };
+        
+        const loader = moduleMap[name];
+        if (!loader) {
+          throw new Error(`Unknown app: ${name}`);
+        }
+        
+        return loader()
+          .then(module => {
+            console.log(`[Module Federation] Loaded ${name}:`, module);
+            
+            if (!module.bootstrap || !module.mount || !module.unmount) {
+              throw new Error(`${name} is missing required Single-SPA lifecycle methods`);
+            }
+            
+            return {
+              bootstrap: module.bootstrap,
+              mount: module.mount,
+              unmount: module.unmount,
+            };
+          })
+          .catch(err => {
+            console.error(`[Module Federation] Failed to load ${name}:`, err);
+            throw err;
+          });
+      },
+    });
+
+    // Create layout engine
+    const layoutEngine = constructLayoutEngine({ routes, applications });
+
+    // Register all applications
+    applications.forEach(registerApplication);
+    console.log('[Single-SPA] Applications registered');
+
+    // Start Single-SPA
+    layoutEngine.activate();
+    start({
+      urlRerouteOnly: true,
+    });
+    console.log('[Single-SPA] Started');
+
+    // Hide loading screen
+    setTimeout(() => {
+      const loadingScreen = document.getElementById('loading-screen');
+      if (loadingScreen) {
+        loadingScreen.classList.add('hidden');
+        console.log('[Single-SPA] Loading screen hidden');
+      }
+    }, 1000);
+
+    // Create navigation
+    createNavigation(authService, toggleTheme, store, showLoginModal);
+    
+    console.log('[App] Initialization complete!');
+    
+  } catch (error) {
+    console.error('[App] Initialization failed:', error);
+    showFatalError(error);
+  }
+}
+
+// Theme initialization
+function initializeTheme() {
+  const savedTheme = localStorage.getItem('theme') || 'light';
+  document.body.classList.add(`${savedTheme}-theme`);
+}
+
+// Error notification
+function showErrorNotification(err) {
   const errorDiv = document.createElement('div');
   errorDiv.style.cssText = `
     position: fixed;
@@ -57,40 +175,61 @@ addErrorHandler((err) => {
   setTimeout(() => {
     errorDiv.remove();
   }, 5000);
-});
+}
 
-// Get the routes from the layout template
-const routes = constructRoutes(document.querySelector('#single-spa-layout'));
+// Fatal error display
+function showFatalError(error) {
+  document.body.innerHTML = `
+    <div style="
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      height: 100vh; 
+      background: #f5f5f5;
+      font-family: system-ui;
+    ">
+      <div style="
+        text-align: center; 
+        background: white; 
+        padding: 2rem; 
+        border-radius: 8px; 
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      ">
+        <h1 style="color: #e74c3c; margin-bottom: 1rem;">
+          ⚠️ Application Failed to Load
+        </h1>
+        <p style="color: #666; margin-bottom: 1rem;">
+          There was an error loading the micro-frontend application.
+        </p>
+        <details style="text-align: left; margin-top: 1rem;">
+          <summary style="cursor: pointer; color: #3498db;">View Error Details</summary>
+          <pre style="
+            background: #f8f9fa; 
+            padding: 1rem; 
+            border-radius: 4px; 
+            margin-top: 0.5rem;
+            overflow: auto;
+            font-size: 0.875rem;
+          ">${error.stack || error.message}</pre>
+        </details>
+        <button onclick="window.location.reload()" style="
+          background: #3498db; 
+          color: white; 
+          border: none; 
+          padding: 0.5rem 1rem; 
+          border-radius: 4px; 
+          cursor: pointer;
+          margin-top: 1rem;
+        ">
+          Reload Page
+        </button>
+      </div>
+    </div>
+  `;
+}
 
-// Construct applications with activity functions
-const applications = constructApplications({
-  routes,
-  loadApp({ name }) {
-    return System.import(name);
-  },
-});
-
-// Create layout engine
-const layoutEngine = constructLayoutEngine({ routes, applications });
-
-// Register all applications
-applications.forEach(registerApplication);
-
-// Hide loading screen after apps start
-layoutEngine.activate();
-start({
-  urlRerouteOnly: true,
-});
-
-setTimeout(() => {
-  const loadingScreen = document.getElementById('loading-screen');
-  if (loadingScreen) {
-    loadingScreen.classList.add('hidden');
-  }
-}, 1000);
-
-// Create navigation bar
-function createNavigation() {
+// Navigation bar
+function createNavigation(authService, toggleTheme, store, showLoginModal) {
   const nav = document.querySelector('.topnav');
   if (!nav) return;
 
@@ -123,14 +262,12 @@ function createNavigation() {
             🌓 Toggle Theme
           </button>
           ${isAuthenticated ? `
-            <span style="color: white;">👤 ${user.username}</span>
-            <button id="logout-btn" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 4px; cursor: pointer; transition: background 0.2s;"
-                    onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+            <span style="color: white;">Welcome, ${user.username}!</span>
+            <button id="logout-btn" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
               Logout
             </button>
           ` : `
-            <button id="login-btn" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 4px; cursor: pointer; transition: background 0.2s;"
-                    onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+            <button id="login-btn" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
               Login
             </button>
           `}
@@ -138,56 +275,33 @@ function createNavigation() {
       </div>
     `;
 
-    // Add event listeners
-    const logoutBtn = document.getElementById('logout-btn');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => {
-        authService.logout();
-        window.location.href = '/';
+    // Event listeners
+    const themeToggle = nav.querySelector('#theme-toggle');
+    const loginBtn = nav.querySelector('#login-btn');
+    const logoutBtn = nav.querySelector('#logout-btn');
+
+    if (themeToggle) {
+      themeToggle.addEventListener('click', () => {
+        store.dispatch(toggleTheme());
       });
     }
 
-    const loginBtn = document.getElementById('login-btn');
     if (loginBtn) {
       loginBtn.addEventListener('click', showLoginModal);
     }
 
-    const themeToggle = document.getElementById('theme-toggle');
-    if (themeToggle) {
-      themeToggle.addEventListener('click', toggleTheme);
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async () => {
+        await authService.logout();
+        renderNav();
+        window.location.href = '/';
+      });
     }
   }
 
-  // Listen to auth changes
+  // Subscribe to auth changes
   authService.onAuthChange(renderNav);
-  
-  // Initial render
   renderNav();
-}
-
-// Theme toggle functionality
-function toggleTheme() {
-  if (!store || !toggleThemeAction) {
-    console.warn('Redux store not loaded yet');
-    return;
-  }
-  
-  // Dispatch Redux action instead of custom event
-  store.dispatch(toggleThemeAction());
-}
-
-// Load saved theme
-function loadTheme() {
-  const savedTheme = localStorage.getItem('theme') || 'light';
-  document.body.classList.remove('light-theme', 'dark-theme');
-  document.body.classList.add(`${savedTheme}-theme`);
-  
-  // When Redux store loads, sync the theme
-  System.import('@micro-frontends/shared-utils').then((sharedUtils) => {
-    if (savedTheme !== sharedUtils.store.getState().theme.mode) {
-      sharedUtils.store.dispatch(sharedUtils.setTheme(savedTheme));
-    }
-  });
 }
 
 // Login modal
@@ -248,7 +362,7 @@ function showLoginModal() {
     const password = modal.querySelector('#password').value;
 
     try {
-      await authService.login(username, password);
+      await window.authService.login(username, password);
       modal.remove();
       window.location.href = '/dashboard';
     } catch (error) {
@@ -267,9 +381,5 @@ function showLoginModal() {
   });
 }
 
-// Initialize
-loadTheme();
-createNavigation();
-
-// Export auth service for micro-apps
-window.authService = authService;
+// Start the application
+initializeApp();

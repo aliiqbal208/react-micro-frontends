@@ -12,10 +12,14 @@ class AuthService {
 
   async initRedux() {
     try {
-      const sharedUtils = await System.import('@micro-frontends/shared-utils');
-      this.store = sharedUtils.store;
-      this.loginSuccessAction = sharedUtils.loginSuccess;
-      this.logoutAction = sharedUtils.logout;
+      const [storeModule, userSliceModule] = await Promise.all([
+        import('shared/store'),
+        import('shared/slices/userSlice.js'),
+      ]);
+      
+      this.store = storeModule.default;
+      this.loginSuccessAction = userSliceModule.loginSuccess;
+      this.logoutAction = userSliceModule.logout;
       
       // If user is already loaded, sync to Redux
       if (this.user) {

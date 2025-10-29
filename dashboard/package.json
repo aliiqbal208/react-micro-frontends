@@ -1,7 +1,7 @@
 {
   "name": "@micro-frontends/dashboard",
   "version": "1.0.0",
-  "description": "Dashboard micro-frontend",
+  "description": "Dashboard Micro-Frontend - Main analytics and overview interface",
   "scripts": {
     "start": "webpack serve --port 3001",
     "build": "webpack --mode production"
